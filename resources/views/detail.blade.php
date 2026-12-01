@@ -75,7 +75,7 @@
 @if($ulasanList->count() > 3)
 <script>
     const btn = document.getElementById('toggleReviewBtn');
-    const sisa = {{ $ulasanList->count() - 3 }};
+    const sisa = btn.dataset.sisa;
     btn.addEventListener('click', function () {
         const extra = document.querySelectorAll('.extra-review');
         const sembunyi = extra[0].classList.contains('hidden');
