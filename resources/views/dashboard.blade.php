@@ -2,6 +2,12 @@
 @section('title', 'Beranda')
 
 @section('content')
+@if(session('success'))
+    <div class="mx-5 md:mx-[55px] mt-6 px-4 py-3 rounded-[10px] text-sm bg-[#e6f6ed] text-[#22a35a]">
+        {{ session('success') }}
+    </div>
+@endif
+
 <section class="bg-[linear-gradient(180deg,#82b4ff,#cfc4ff)] rounded-[40px] mx-4 md:mx-10 my-6 px-6 md:px-11 py-12">
     <h1 class="font-['Anton',sans-serif] font-normal text-4xl md:text-[44px] leading-tight">Temukan Penjual<br>Terbaik dari Ulasan Pembeli</h1>
     <p class="text-[#6b7385] mt-2.5 mb-4">Bantu pembeli lain dengan memberikan ulasan jujur.</p>

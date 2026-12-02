@@ -2,8 +2,6 @@
 @section('title', 'Ulasan Pelanggan')
 
 @section('isi')
-@php $ulasanList = $penjual?->ulasan ?? collect(); @endphp
-
 <h1 class="text-3xl font-bold mb-1.5">Ulasan Pelanggan</h1>
 <p class="text-sm text-[#6b7385] mb-7">Semua ulasan yang masuk ke toko.</p>
 
@@ -45,12 +43,7 @@
                                 <span class="font-bold text-gray-900">Balasan Anda:</span> {{ $u->respon->Respon }}
                             </div>
                         @else
-                            <form action="{{ route('respon.store') }}" method="POST" class="mt-3 flex gap-2">
-                                @csrf
-                                <input type="hidden" name="Id_Respon" value="{{ $u->Id_Ulasan }}">
-                                <input type="text" name="Respon" placeholder="Tulis balasan..." class="border border-[#dde1ea] rounded px-2.5 py-1.5 text-xs w-full focus:outline-none focus:border-black" required>
-                                <button type="submit" class="bg-black text-white px-3 py-1.5 rounded text-xs font-semibold hover:bg-gray-800 transition">Kirim</button>
-                            </form>
+                            <span class="mt-2 block text-xs text-[#6b7385]">Belum ada balasan.</span>
                         @endif
                     </td>
                     
