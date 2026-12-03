@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -192,8 +192,8 @@
         <form action="{{ route('login.submit') }}" method="POST">
             @csrf
             <div class="form-group">
-                <label for="email">Email / Username</label>
-                <input type="email" id="email" name="email" value="{{ old('email') }}" placeholder="Masukkan email / username" required>
+                <label for="email">Email</label>
+                <input type="email" id="email" name="email" value="{{ old('email') }}" placeholder="Masukkan email" required>
             </div>
             <div class="form-group">
                 <label for="password">Password</label>

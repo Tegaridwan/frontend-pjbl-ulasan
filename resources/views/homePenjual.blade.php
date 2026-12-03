@@ -16,8 +16,7 @@
 @if(!$penjual)
     <div class="max-w-[520px] border border-[#ffc107] bg-[#fff3cd] rounded-[24px] p-6">
         <h3 class="text-lg font-bold mb-1">Data Toko Belum Lengkap</h3>
-        <p class="text-sm mb-4">Silakan lengkapi informasi toko Anda terlebih dahulu.</p>
-        <a href="{{ route('penjual.edit') }}" class="inline-block px-5 py-2.5 rounded-lg font-bold bg-[#2878eb] text-white">Lengkapi Data Sekarang</a>
+        <p class="text-sm">Profil toko belum tersedia untuk akun ini.</p>
     </div>
 @else
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-8">
@@ -44,7 +43,6 @@
             <div><small class="block text-xs font-bold text-[#6b7385] mb-2">No. Telepon</small>{{ $penjual->No_Telp_Penjual }}</div>
             <div><small class="block text-xs font-bold text-[#6b7385] mb-2">Deskripsi</small>{{ $penjual->Deskripsi ?? '-' }}</div>
         </div>
-        <a href="{{ route('penjual.edit') }}" class="inline-block mt-6 px-5 py-2.5 rounded-lg font-bold bg-[#2878eb] text-white">Edit Data Toko</a>
     </div>
 
     <div class="border border-[#dde1ea] rounded-[40px] p-7 bg-white">
