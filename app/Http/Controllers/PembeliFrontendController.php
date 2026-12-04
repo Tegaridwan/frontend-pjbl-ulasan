@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
-use Carbon\Carbon;
 
 class PembeliFrontendController extends Controller
 {
@@ -17,10 +17,8 @@ class PembeliFrontendController extends Controller
     // 1. Halaman Beranda (dashboard.blade.php)
     public function index()
     {
-        $apiUrl = rtrim(env('API_BACKEND_URL', 'http://127.0.0.1:8000/api'), '/');
-
-        $penjualRes = Http::acceptJson()->get($apiUrl.'/penjual');
-        $kategoriRes = Http::acceptJson()->get($apiUrl.'/kategori');
+        $penjualRes = Http::acceptJson()->get($this->apiUrl('/penjual'));
+        $kategoriRes = Http::acceptJson()->get($this->apiUrl('/kategori'));
 
         $kategoris = $kategoriRes->successful()
             ? collect($kategoriRes->json('data', []))->map(fn ($item) => (object) $item)
@@ -30,7 +28,7 @@ class PembeliFrontendController extends Controller
             ? collect($penjualRes->json('data', []))->map(function ($item) use ($kategoris) {
                 $p = json_decode(json_encode($item));
                 $p->ulasan = collect($p->ulasan ?? [])->map(function ($u) {
-                    $u->created_at = !empty($u->created_at) ? \Carbon\Carbon::parse($u->created_at) : null;
+                    $u->created_at = !empty($u->created_at) ? Carbon::parse($u->created_at) : null;
                     return $u;
                 });
 
@@ -60,6 +58,20 @@ class PembeliFrontendController extends Controller
 
         // Ubah array JSON menjadi Object agar cocok dengan $penjual->... di detail.blade.php
         $penjual = json_decode(json_encode($response->json('data')));
+
+        // Pastikan kategori ikut terisi jika API belum menyertakannya
+        if (empty(data_get($penjual, 'kategori.Nama_Kategori')) && !empty($penjual->Id_Kategori)) {
+            $kategoriRes = Http::acceptJson()->get($this->apiUrl('/kategori'));
+            if ($kategoriRes->successful()) {
+                $matched = collect($kategoriRes->json('data', []))->first(function ($k) use ($penjual) {
+                    $idKat = $k['Id_Kategori'] ?? $k['id'] ?? null;
+                    return (string) $idKat === (string) $penjual->Id_Kategori;
+                });
+                if ($matched) {
+                    $penjual->kategori = (object) $matched;
+                }
+            }
+        }
 
         // Ubah array ulasan menjadi Collection & parse created_at menjadi Carbon agar diffForHumans() jalan
         $penjual->ulasan = collect($penjual->ulasan ?? [])->map(function ($u) {

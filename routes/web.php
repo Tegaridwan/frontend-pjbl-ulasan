@@ -32,4 +32,6 @@ Route::middleware(EnsureApiToken::class)->group(function () {
         ->name('penjual.store');
     Route::get('/penjual/ulasan', [PenjualApiFrontendController::class, 'reviews'])
         ->name('penjual.ulasan');
+    Route::post('/respon', [PenjualApiFrontendController::class, 'storeRespon'])
+        ->name('respon.store');
 });

@@ -28,6 +28,22 @@ class PenjualApiFrontendController extends Controller
         $penjual = $this->asObject($response->json('data'));
         if ($penjual) {
             $penjual->ulasan = $this->transformReviews($penjual->ulasan ?? []);
+
+            if (empty(data_get($penjual, 'kategori.Nama_Kategori')) && !empty($penjual->Id_Kategori)) {
+                $apiUrl = rtrim(env('API_BACKEND_URL', 'http://127.0.0.1:8000/api'), '/');
+                $kategoriRes = Http::acceptJson()->get($apiUrl.'/kategori');
+
+                if ($kategoriRes->successful()) {
+                    $matched = collect($kategoriRes->json('data', []))->first(function ($item) use ($penjual) {
+                        $id = $item['Id_Kategori'] ?? $item['id'] ?? null;
+                        return (string) $id === (string) $penjual->Id_Kategori;
+                    });
+
+                    if ($matched) {
+                        $penjual->kategori = (object) $matched;
+                    }
+                }
+            }
         }
 
         return view('homePenjual', compact('penjual'));
@@ -42,8 +58,9 @@ class PenjualApiFrontendController extends Controller
 
         $penjual = $response->successful() ? $this->asObject($response->json('data')) : null;
 
-        $kategoriRes = $this->getProtectedApi($request, '/kategori');
-        $kategoris = ($kategoriRes instanceof Response && $kategoriRes->successful())
+        $apiUrl = rtrim(env('API_BACKEND_URL', 'http://127.0.0.1:8000/api'), '/');
+        $kategoriRes = Http::acceptJson()->get($apiUrl.'/kategori');
+        $kategoris = $kategoriRes->successful()
             ? collect($kategoriRes->json('data', []))->map(fn ($item) => (object) $item)
             : collect();
 
@@ -65,7 +82,7 @@ class PenjualApiFrontendController extends Controller
         try {
             $response = Http::withToken($request->session()->get('api_token'))
                 ->acceptJson()
-                ->post($apiUrl.'/penjual', $validated);
+                ->post($apiUrl.'/simpan-penjual', $validated);
         } catch (ConnectionException $exception) {
             report($exception);
 
@@ -100,15 +117,65 @@ class PenjualApiFrontendController extends Controller
             return $response;
         }
 
-        if ($response->notFound()) {
-            return view('ViewUlasan', ['ulasanList' => collect()]);
+        if ($response->successful() && !empty($response->json('data'))) {
+            $ulasanList = $this->transformReviews($response->json('data', []));
+            return view('ViewUlasan', compact('ulasanList'));
         }
 
-        $response->throw();
+        $penjualRes = $this->getProtectedApi($request, '/penjual-saya');
+        if ($penjualRes instanceof RedirectResponse) {
+            return $penjualRes;
+        }
 
-        $ulasanList = $this->transformReviews($response->json('data', []));
+        if ($penjualRes->successful()) {
+            $penjual = $this->asObject($penjualRes->json('data'));
+            $ulasanList = $this->transformReviews($penjual->ulasan ?? []);
+            return view('ViewUlasan', compact('ulasanList'));
+        }
 
-        return view('ViewUlasan', compact('ulasanList'));
+        return view('ViewUlasan', ['ulasanList' => collect()]);
+    }
+
+    public function storeRespon(Request $request)
+    {
+        $validated = $request->validate([
+            'Id_Ulasan' => 'required|integer',
+            'Respon' => 'required|string|max:255',
+        ]);
+
+        $apiUrl = rtrim(env('API_BACKEND_URL', 'http://127.0.0.1:8000/api'), '/');
+        $token = $request->session()->get('api_token');
+
+        try {
+            $response = Http::withToken($token)
+                ->acceptJson()
+                ->post($apiUrl.'/respon', [
+                    'Id_Respon' => (int) $validated['Id_Ulasan'],
+                    'Respon'    => $validated['Respon'],
+                ]);
+        } catch (ConnectionException $exception) {
+            report($exception);
+
+            return back()->withErrors([
+                'api' => 'Tidak dapat terhubung ke server. Coba lagi nanti.',
+            ]);
+        }
+
+        if ($response->unauthorized()) {
+            $request->session()->forget(['api_token', 'api_user']);
+
+            return redirect()
+                ->route('login')
+                ->withErrors(['email' => 'Sesi login berakhir. Silakan login kembali.']);
+        }
+
+        if ($response->failed()) {
+            return back()->withInput()->withErrors(
+                $response->json('errors') ?? ['api' => $response->json('message', 'Gagal mengirim balasan ulasan.')]
+            );
+        }
+
+        return back()->with('success', 'Balasan berhasil dikirim.');
     }
 
     private function getProtectedApi(Request $request, string $path): Response|RedirectResponse
