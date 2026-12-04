@@ -17,17 +17,36 @@ class PembeliFrontendController extends Controller
     // 1. Halaman Beranda (dashboard.blade.php)
     public function index()
     {
-        $response = Http::acceptJson()->get($this->apiUrl('/penjual'));
-        $rawList = $response->successful() ? $response->json('data') : [];
+        $apiUrl = rtrim(env('API_BACKEND_URL', 'http://127.0.0.1:8000/api'), '/');
 
-        // Ubah array JSON menjadi Collection of Objects agar cocok dengan sintaks $p->... di dashboard.blade.php
-        $penjualList = collect($rawList)->map(function ($item) {
-            $obj = json_decode(json_encode($item));
-            $obj->ulasan = collect($obj->ulasan ?? []);
-            return $obj;
-        });
+        $penjualRes = Http::acceptJson()->get($apiUrl.'/penjual');
+        $kategoriRes = Http::acceptJson()->get($apiUrl.'/kategori');
 
-        return view('dashboard', compact('penjualList'));
+        $kategoris = $kategoriRes->successful()
+            ? collect($kategoriRes->json('data', []))->map(fn ($item) => (object) $item)
+            : collect();
+
+        $penjualList = $penjualRes->successful()
+            ? collect($penjualRes->json('data', []))->map(function ($item) use ($kategoris) {
+                $p = json_decode(json_encode($item));
+                $p->ulasan = collect($p->ulasan ?? [])->map(function ($u) {
+                    $u->created_at = !empty($u->created_at) ? \Carbon\Carbon::parse($u->created_at) : null;
+                    return $u;
+                });
+
+                // Pastikan objek kategori selalu tersedia meskipun API belum menyertakannya
+                if (empty(data_get($p, 'kategori.Nama_Kategori')) && !empty($p->Id_Kategori)) {
+                    $matched = $kategoris->first(fn ($k) => (string) ($k->Id_Kategori ?? $k->id ?? '') === (string) $p->Id_Kategori);
+                    if ($matched) {
+                        $p->kategori = $matched;
+                    }
+                }
+
+                return $p;
+            })
+            : collect();
+
+        return view('dashboard', compact('penjualList', 'kategoris'));
     }
 
     // 2. Halaman Detail Penjual (detail.blade.php)
