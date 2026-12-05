@@ -26,8 +26,13 @@
             </div>
             @endunless
             @if(session()->has('api_token'))
+            @php
+                $authHomeUrl = strtolower((string) data_get(session('api_user'), 'role')) === 'admin'
+                    ? route('kategori.index')
+                    : route('homePenjual');
+            @endphp
             <div>
-                <a href="{{ route('homePenjual') }}" class="block">
+                <a href="{{ $authHomeUrl }}" class="block">
                     <div class="font-['Libre_Baskerville',serif] text-2xl font-bold">UlasinYuk</div>
                     <small class="block text-[11px] text-[#6b7385]">Ulasan untuk Penjual Terpercaya</small>
                 </a>
@@ -44,7 +49,7 @@
             <a href="{{ route('register') }}" class="text-sm font-bold px-4 py-2 rounded-lg bg-[#2878eb] text-white">Daftar</a>
             @endunless
             @if(session()->has('api_token'))
-            <a href="{{ route('homePenjual') }}" class="flex items-center gap-3">
+            <a href="{{ $authHomeUrl }}" class="flex items-center gap-3">
                 <div class="w-[50px] h-[50px] bg-[#2878eb] text-white rounded-[10px] grid place-items-center font-bold">
                     {{ strtoupper(substr(data_get(session('api_user'), 'name', 'P'), 0, 1)) }}
                 </div>
