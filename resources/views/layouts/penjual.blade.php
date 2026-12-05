@@ -17,6 +17,15 @@
     </aside>
 
     <section class="flex-1 p-5 md:p-10">
+        @if($errors->any())
+            <div class="px-4 py-3 rounded-[10px] mb-5 text-sm bg-[#fdeaea] text-[#e03a3a]">
+                <ul class="list-disc ml-4">
+                    @foreach($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
         @yield('isi')
     </section>
 </div>

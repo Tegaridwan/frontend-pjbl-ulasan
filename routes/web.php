@@ -1,13 +1,37 @@
 <?php
 
+use App\Http\Controllers\AuthFrontendController;
+use App\Http\Controllers\PembeliFrontendController;
+use App\Http\Controllers\PenjualApiFrontendController;
+use App\Http\Middleware\EnsureApiToken;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('dashboard', [
-        'penjualList' => [],
-    ]);
-})->name('dashboard');
+// Route::get('/', function () {
+//     return view('dashboard', [
+//         'penjualList' => [],
+//     ]);
+// })->name('dashboard');
+
+Route::get('/', [PembeliFrontendController::class, 'index'])->name('dashboard');
+Route::get('/toko/{id}', [PembeliFrontendController::class, 'show'])->name('penjual.detail');
+Route::post('/ulasan', [PembeliFrontendController::class, 'storeUlasan'])->name('ulasan.store');
 
 // Route sementara agar link Login & Daftar di navbar tidak error
-Route::get('/login', fn () => 'Halaman Login')->name('login');
+Route::get('/login', [AuthFrontendController::class, 'showLoginForm'])->name('login');
+Route::post('/login', [AuthFrontendController::class, 'login'])->name('login.submit');
 Route::get('/register', fn () => 'Halaman Register')->name('register');
+
+Route::middleware(EnsureApiToken::class)->group(function () {
+    Route::post('/logout', [AuthFrontendController::class, 'logout'])
+        ->name('auth.logout');
+    Route::get('/homePenjual', [PenjualApiFrontendController::class, 'dashboard'])
+        ->name('homePenjual');
+    Route::get('/penjual/profil', [PenjualApiFrontendController::class, 'profil'])
+        ->name('penjual.edit');
+    Route::post('/penjual/profil', [PenjualApiFrontendController::class, 'storeProfil'])
+        ->name('penjual.store');
+    Route::get('/penjual/ulasan', [PenjualApiFrontendController::class, 'reviews'])
+        ->name('penjual.ulasan');
+    Route::post('/respon', [PenjualApiFrontendController::class, 'storeRespon'])
+        ->name('respon.store');
+});
