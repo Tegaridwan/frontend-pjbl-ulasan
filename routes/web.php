@@ -26,6 +26,12 @@ Route::middleware(EnsureApiToken::class)->group(function () {
         ->name('auth.logout');
     Route::get('/homePenjual', [PenjualApiFrontendController::class, 'dashboard'])
         ->name('homePenjual');
+    Route::get('/penjual/profil', [PenjualApiFrontendController::class, 'profil'])
+        ->name('penjual.edit');
+    Route::post('/penjual/profil', [PenjualApiFrontendController::class, 'storeProfil'])
+        ->name('penjual.store');
     Route::get('/penjual/ulasan', [PenjualApiFrontendController::class, 'reviews'])
         ->name('penjual.ulasan');
+    Route::post('/respon', [PenjualApiFrontendController::class, 'storeRespon'])
+        ->name('respon.store');
 });

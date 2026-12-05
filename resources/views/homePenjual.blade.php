@@ -39,9 +39,10 @@
         <h2 class="text-[22px] font-bold mb-4">Informasi Toko Anda</h2>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-x-16 gap-y-6 text-sm">
             <div><small class="block text-xs font-bold text-[#6b7385] mb-2">Nama Toko</small>{{ $penjual->Nama_Penjual }}</div>
+            <div><small class="block text-xs font-bold text-[#6b7385] mb-2">Kategori</small>{{ data_get($penjual, 'kategori.Nama_Kategori') ?? '-' }}</div>
             <div><small class="block text-xs font-bold text-[#6b7385] mb-2">Alamat</small>{{ $penjual->Alamat_Penjual }}</div>
             <div><small class="block text-xs font-bold text-[#6b7385] mb-2">No. Telepon</small>{{ $penjual->No_Telp_Penjual }}</div>
-            <div><small class="block text-xs font-bold text-[#6b7385] mb-2">Deskripsi</small>{{ $penjual->Deskripsi ?? '-' }}</div>
+            <div class="md:col-span-2"><small class="block text-xs font-bold text-[#6b7385] mb-2">Deskripsi</small>{{ $penjual->Deskripsi ?? '-' }}</div>
         </div>
     </div>
 
@@ -53,7 +54,7 @@
                 @forelse($ulasanList->sortByDesc('created_at')->take(4) as $u)
                     <tr>
                         <td class="px-3 py-5 border-t border-[#dde1ea] font-bold">{{ $u->Nama_Pembeli }}</td>
-                        <td class="px-3 py-5 border-t border-[#dde1ea] text-[#f5a623]">{{ str_repeat('★', $u->Rating) }}</td>
+                        <td class="px-3 py-5 border-t border-[#dde1ea] text-[#f5a623]">{{ str_repeat('★', (int) $u->Rating) }}</td>
                         <td class="px-3 py-5 border-t border-[#dde1ea]">{{ $u->Ulasan }}</td>
                         <td class="px-3 py-5 border-t border-[#dde1ea] text-right text-[#6b7385]">{{ $u->created_at?->locale('id')->diffForHumans() }}</td>
                     </tr>
