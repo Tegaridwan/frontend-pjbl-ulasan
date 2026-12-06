@@ -12,7 +12,7 @@
 <body class="font-['Archivo',sans-serif] text-[#12294f] bg-white">
     <header class="flex items-center justify-between px-4 md:px-10 py-3 border-b border-[#dde1ea]">
         <div class="flex items-center gap-4">
-            @guest
+            @unless(session()->has('api_token'))
             <div class="flex items-center gap-3.5">
                 <a href="{{ route('dashboard') }}" class="block">
                     <div class="font-['Libre_Baskerville',serif] text-2xl font-bold">UlasinYuk</div>
@@ -24,33 +24,38 @@
                     <a href="{{ route('dashboard') }}#daftar-penjual" class="mx-4 {{ request()->fullUrlIs(url('/dashboard') . '#daftar-penjual') ? 'text-[#12294f] font-bold' : 'text-[#6b7385]' }}">Daftar Penjual</a>
                 </nav>
             </div>
-            @endguest
-            @auth
+            @endunless
+            @if(session()->has('api_token'))
+            @php
+                $authHomeUrl = strtolower((string) data_get(session('api_user'), 'role')) === 'admin'
+                    ? route('kategori.index')
+                    : route('homePenjual');
+            @endphp
             <div>
-                <a href="{{ route('homePenjual') }}" class="block">
+                <a href="{{ $authHomeUrl }}" class="block">
                     <div class="font-['Libre_Baskerville',serif] text-2xl font-bold">UlasinYuk</div>
                     <small class="block text-[11px] text-[#6b7385]">Ulasan untuk Penjual Terpercaya</small>
                 </a>
                 <nav class="hidden md:flex items-center mt-2">
                 </nav>
             </div>
-            @endauth
+            @endif
         </div>
 
 
         <div class="flex items-center gap-3.5">
-            @guest
+            @unless(session()->has('api_token'))
             <a href="{{ route('login') }}" class="text-sm font-bold text-[#2878eb]">Login</a>
             <a href="{{ route('register') }}" class="text-sm font-bold px-4 py-2 rounded-lg bg-[#2878eb] text-white">Daftar</a>
-            @endguest
-            @auth
-            <a href="{{ route('homePenjual') }}" class="flex items-center gap-3">
+            @endunless
+            @if(session()->has('api_token'))
+            <a href="{{ $authHomeUrl }}" class="flex items-center gap-3">
                 <div class="w-[50px] h-[50px] bg-[#2878eb] text-white rounded-[10px] grid place-items-center font-bold">
-                    {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
+                    {{ strtoupper(substr(data_get(session('api_user'), 'name', 'P'), 0, 1)) }}
                 </div>
-                <span class="text-xs font-bold hidden sm:inline">{{ auth()->user()->name }} ▾</span>
+                <span class="text-xs font-bold hidden sm:inline">{{ data_get(session('api_user'), 'name', 'Penjual') }} ▾</span>
             </a>
-            @endauth
+            @endif
         </div>
     </header>
 

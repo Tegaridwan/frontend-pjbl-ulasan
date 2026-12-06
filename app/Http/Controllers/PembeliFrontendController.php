@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
-use Carbon\Carbon;
 
 class PembeliFrontendController extends Controller
 {
@@ -17,17 +17,34 @@ class PembeliFrontendController extends Controller
     // 1. Halaman Beranda (dashboard.blade.php)
     public function index()
     {
-        $response = Http::acceptJson()->get($this->apiUrl('/penjual'));
-        $rawList = $response->successful() ? $response->json('data') : [];
+        $penjualRes = Http::acceptJson()->get($this->apiUrl('/penjual'));
+        $kategoriRes = Http::acceptJson()->get($this->apiUrl('/kategori'));
 
-        // Ubah array JSON menjadi Collection of Objects agar cocok dengan sintaks $p->... di dashboard.blade.php
-        $penjualList = collect($rawList)->map(function ($item) {
-            $obj = json_decode(json_encode($item));
-            $obj->ulasan = collect($obj->ulasan ?? []);
-            return $obj;
-        });
+        $kategoris = $kategoriRes->successful()
+            ? collect($kategoriRes->json('data', []))->map(fn ($item) => (object) $item)
+            : collect();
 
-        return view('dashboard', compact('penjualList'));
+        $penjualList = $penjualRes->successful()
+            ? collect($penjualRes->json('data', []))->map(function ($item) use ($kategoris) {
+                $p = json_decode(json_encode($item));
+                $p->ulasan = collect($p->ulasan ?? [])->map(function ($u) {
+                    $u->created_at = !empty($u->created_at) ? Carbon::parse($u->created_at) : null;
+                    return $u;
+                });
+
+                // Pastikan objek kategori selalu tersedia meskipun API belum menyertakannya
+                if (empty(data_get($p, 'kategori.Nama_Kategori')) && !empty($p->Id_Kategori)) {
+                    $matched = $kategoris->first(fn ($k) => (string) ($k->Id_Kategori ?? $k->id ?? '') === (string) $p->Id_Kategori);
+                    if ($matched) {
+                        $p->kategori = $matched;
+                    }
+                }
+
+                return $p;
+            })
+            : collect();
+
+        return view('dashboard', compact('penjualList', 'kategoris'));
     }
 
     // 2. Halaman Detail Penjual (detail.blade.php)
@@ -41,6 +58,20 @@ class PembeliFrontendController extends Controller
 
         // Ubah array JSON menjadi Object agar cocok dengan $penjual->... di detail.blade.php
         $penjual = json_decode(json_encode($response->json('data')));
+
+        // Pastikan kategori ikut terisi jika API belum menyertakannya
+        if (empty(data_get($penjual, 'kategori.Nama_Kategori')) && !empty($penjual->Id_Kategori)) {
+            $kategoriRes = Http::acceptJson()->get($this->apiUrl('/kategori'));
+            if ($kategoriRes->successful()) {
+                $matched = collect($kategoriRes->json('data', []))->first(function ($k) use ($penjual) {
+                    $idKat = $k['Id_Kategori'] ?? $k['id'] ?? null;
+                    return (string) $idKat === (string) $penjual->Id_Kategori;
+                });
+                if ($matched) {
+                    $penjual->kategori = (object) $matched;
+                }
+            }
+        }
 
         // Ubah array ulasan menjadi Collection & parse created_at menjadi Carbon agar diffForHumans() jalan
         $penjual->ulasan = collect($penjual->ulasan ?? [])->map(function ($u) {

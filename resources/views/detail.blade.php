@@ -5,11 +5,18 @@
 @php
     $ulasanList = $penjual->ulasan->sortByDesc('created_at')->values();
     $rata = $ulasanList->avg('Rating') ?? 0;
+    $namaKategori = data_get($penjual, 'kategori.Nama_Kategori') ?? 'Umum';
 @endphp
 
 <div class="max-w-[1120px] mx-auto px-5 py-10">
     <h1 class="text-3xl font-bold mb-1.5">Detail Penjual</h1>
     <p class="text-sm text-[#6b7385] mb-7">Pengunjung dapat melihat ulasan dan langsung memberi ulasan tanpa login.</p>
+
+    @if(session('success'))
+        <div class="mb-6 px-4 py-3 rounded-[10px] text-sm bg-[#e6f6ed] text-[#22a35a]">
+            {{ session('success') }}
+        </div>
+    @endif
 
     <div class="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-7 items-start">
         <div>
@@ -18,6 +25,9 @@
                 <div class="flex items-center gap-5">
                     <div class="w-[138px] h-[106px] shrink-0 rounded-[22px] bg-[linear-gradient(180deg,#82b4ff,#cfc4ff)] grid place-items-center text-[#2878eb] font-bold">TOKO</div>
                     <div>
+                        <span class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-[#eaf1ff] text-[#2878eb] mb-2">
+                            {{ $namaKategori }}
+                        </span>
                         <h2 class="text-[22px] font-bold mb-1.5">{{ $penjual->Nama_Penjual }}</h2>
                         <p class="text-sm text-[#6b7385]">
                             {{ $penjual->Alamat_Penjual ?? '-' }} | {{ $penjual->No_Telp_Penjual ?? '-' }}
@@ -39,11 +49,11 @@
                         <span class="w-5 h-5 rounded-full bg-[#2878eb] shrink-0 mt-1"></span>
                         <div class="flex-1 text-sm">
                             <b class="block mb-1">{{ $u->Nama_Pembeli }}</b>
-                            <span class="text-[#f5a623]">{{ str_repeat('★', $u->Rating) }}</span>
+                            <span class="text-[#f5a623]">{{ str_repeat('★', (int) $u->Rating) }}</span>
                             <p class="mt-1 text-gray-800">{{ $u->Ulasan }}</p>
 
                             {{-- Menampilkan balasan penjual jika sudah ada --}}
-                            @if($u->respon)
+                            @if(!empty($u->respon))
                                 <div class="mt-3 p-3 bg-gray-50 rounded-xl border border-[#dde1ea] text-xs text-gray-700">
                                     <span class="font-bold text-gray-900 block mb-0.5">Balasan dari Penjual:</span>
                                     {{ $u->respon->Respon }}
