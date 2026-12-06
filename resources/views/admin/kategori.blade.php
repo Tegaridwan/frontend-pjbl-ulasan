@@ -19,24 +19,23 @@
             {{ session('success') }}
         </div>
     @endif
+    @if($errors->any())
+        <div class="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded-lg text-sm">
+            <ul class="list-disc ml-4">
+                @foreach($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
 
     <!-- Form Tambah Kategori -->
     <form action="{{ route('kategori.store') }}" method="POST" class="mb-8 p-4 bg-gray-50 rounded-xl border border-gray-200">
         @csrf
         <h2 class="text-lg font-bold mb-3">Tambah Kategori Baru</h2>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-3">
-            <div>
-                <input type="text" name="Nama_Kategori" placeholder="Nama Kategori" required
-                       class="w-full px-3 py-2 border rounded-lg text-sm outline-none focus:border-[#2878eb]">
-            </div>
-            <div>
-                <input type="text" name="Deskripsi_Kategori" placeholder="Deskripsi Singkat"
-                       class="w-full px-3 py-2 border rounded-lg text-sm outline-none focus:border-[#2878eb]">
-            </div>
-            <div>
-                <input type="number" name="jumlah_produk" placeholder="Jumlah Produk"
-                       class="w-full px-3 py-2 border rounded-lg text-sm outline-none focus:border-[#2878eb]">
-            </div>
+        <div class="mb-3">
+            <input type="text" name="Nama_Kategori" value="{{ old('Nama_Kategori') }}" placeholder="Nama Kategori" required
+                   class="w-full max-w-lg px-3 py-2 border rounded-lg text-sm outline-none focus:border-[#2878eb]">
         </div>
         <button type="submit" class="px-4 py-2 bg-[#2878eb] text-white rounded-lg text-sm font-bold hover:bg-blue-600">
             + Tambah Kategori
@@ -50,8 +49,6 @@
                 <tr>
                     <th class="p-3">ID</th>
                     <th class="p-3">Nama Kategori</th>
-                    <th class="p-3">Deskripsi</th>
-                    <th class="p-3">Jumlah Produk</th>
                     <th class="p-3 text-center">Aksi</th>
                 </tr>
             </thead>
@@ -60,8 +57,6 @@
                     <tr class="border-b">
                         <td class="p-3 font-semibold">{{ $k->Id_Kategori }}</td>
                         <td class="p-3 font-bold text-[#2878eb]">{{ $k->Nama_Kategori }}</td>
-                        <td class="p-3 text-gray-500">{{ $k->Deskripsi_Kategori ?? '-' }}</td>
-                        <td class="p-3 text-gray-500">{{ $k->jumlah_produk ?? 0 }}</td>
                         <td class="p-3 text-center flex justify-center gap-2">
                             <!-- Tombol Edit -->
                             <a href="{{ route('kategori.edit', $k->Id_Kategori) }}" 
@@ -82,7 +77,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="4" class="p-4 text-center text-gray-400">Belum ada kategori.</td>
+                        <td colspan="3" class="p-4 text-center text-gray-400">Belum ada kategori.</td>
                     </tr>
                 @endforelse
             </tbody>

@@ -58,8 +58,12 @@ class AuthFrontendController extends Controller
             'api_user' => $response->json('user'),
         ]);
 
+        $redirectRoute = data_get($response->json('user'), 'role') === 'admin'
+            ? 'kategori.index'
+            : 'homePenjual';
+
         return redirect()
-            ->route('homePenjual')
+            ->route($redirectRoute)
             ->with('success', 'Login berhasil.');
     }
 

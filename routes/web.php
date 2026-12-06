@@ -22,9 +22,25 @@ Route::get('/login', [AuthFrontendController::class, 'showLoginForm'])->name('lo
 Route::post('/login', [AuthFrontendController::class, 'login'])->name('login.submit');
 Route::get('/register', fn () => 'Halaman Register')->name('register');
 
+Route::middleware(EnsureApiToken::class . ':admin')
+    ->prefix('admin')
+    ->group(function () {
+        Route::get('/kategori', [AdminKategoriFrontendController::class, 'index'])
+            ->name('kategori.index');
+        Route::post('/kategori', [AdminKategoriFrontendController::class, 'store'])
+            ->name('kategori.store');
+        Route::get('/kategori/{id}/edit', [AdminKategoriFrontendController::class, 'edit'])
+            ->whereNumber('id')
+            ->name('kategori.edit');
+        Route::put('/kategori/{id}', [AdminKategoriFrontendController::class, 'update'])
+            ->whereNumber('id')
+            ->name('kategori.update');
+        Route::delete('/kategori/{id}', [AdminKategoriFrontendController::class, 'destroy'])
+            ->whereNumber('id')
+            ->name('kategori.destroy');
+    });
+
 Route::middleware(EnsureApiToken::class)->group(function () {
-    Route::get('/admin/kategori', [AdminKategoriFrontendController::class, 'index'])
-        ->name('kategori.index');
     Route::get('/homePenjual', [PenjualApiFrontendController::class, 'dashboard'])
         ->name('homePenjual');
     Route::get('/penjual/profil', [PenjualApiFrontendController::class, 'profil'])
