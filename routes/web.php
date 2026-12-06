@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthFrontendController;
 use App\Http\Controllers\PembeliFrontendController;
 use App\Http\Controllers\PenjualApiFrontendController;
+use App\Http\Controllers\AdminKategoriFrontendController;
 use App\Http\Middleware\EnsureApiToken;
 use Illuminate\Support\Facades\Route;
 
@@ -22,16 +23,18 @@ Route::post('/login', [AuthFrontendController::class, 'login'])->name('login.sub
 Route::get('/register', fn () => 'Halaman Register')->name('register');
 
 Route::middleware(EnsureApiToken::class)->group(function () {
-    Route::post('/logout', [AuthFrontendController::class, 'logout'])
-        ->name('auth.logout');
+    Route::get('/admin/kategori', [AdminKategoriFrontendController::class, 'index'])
+        ->name('kategori.index');
     Route::get('/homePenjual', [PenjualApiFrontendController::class, 'dashboard'])
         ->name('homePenjual');
     Route::get('/penjual/profil', [PenjualApiFrontendController::class, 'profil'])
         ->name('penjual.edit');
-    Route::post('/penjual/profil', [PenjualApiFrontendController::class, 'storeProfil'])
-        ->name('penjual.store');
     Route::get('/penjual/ulasan', [PenjualApiFrontendController::class, 'reviews'])
         ->name('penjual.ulasan');
+    Route::post('/penjual/profil', [PenjualApiFrontendController::class, 'storeProfil'])
+        ->name('penjual.store');
+    Route::post('/logout', [AuthFrontendController::class, 'logout'])
+        ->name('auth.logout');
     Route::post('/respon', [PenjualApiFrontendController::class, 'storeRespon'])
         ->name('respon.store');
 });
