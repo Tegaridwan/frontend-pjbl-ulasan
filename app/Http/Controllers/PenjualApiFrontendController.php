@@ -3,16 +3,17 @@
 namespace App\Http\Controllers;
 
 use Carbon\Carbon;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Http;
 
 class PenjualApiFrontendController extends Controller
 {
-    public function dashboard(Request $request)
+    public function dashboard(Request $request): View|RedirectResponse
     {
         $response = $this->getProtectedApi($request, '/penjual-saya');
         if ($response instanceof RedirectResponse) {
@@ -29,19 +30,23 @@ class PenjualApiFrontendController extends Controller
         if ($penjual) {
             $penjual->ulasan = $this->transformReviews($penjual->ulasan ?? []);
 
-            if (empty(data_get($penjual, 'kategori.Nama_Kategori')) && !empty($penjual->Id_Kategori)) {
-                $apiUrl = rtrim(env('API_BACKEND_URL', 'http://127.0.0.1:8000/api'), '/');
-                $kategoriRes = Http::acceptJson()->get($apiUrl.'/kategori');
+            if (empty(data_get($penjual, 'kategori.Nama_Kategori')) && ! empty($penjual->Id_Kategori)) {
+                try {
+                    $kategoriRes = $this->backendClient()->get($this->apiUrl('/kategori'));
 
-                if ($kategoriRes->successful()) {
-                    $matched = collect($kategoriRes->json('data', []))->first(function ($item) use ($penjual) {
-                        $id = $item['Id_Kategori'] ?? $item['id'] ?? null;
-                        return (string) $id === (string) $penjual->Id_Kategori;
-                    });
+                    if ($kategoriRes->successful()) {
+                        $matched = collect($kategoriRes->json('data', []))->first(function ($item) use ($penjual) {
+                            $id = $item['Id_Kategori'] ?? $item['id'] ?? null;
 
-                    if ($matched) {
-                        $penjual->kategori = (object) $matched;
+                            return (string) $id === (string) $penjual->Id_Kategori;
+                        });
+
+                        if ($matched) {
+                            $penjual->kategori = (object) $matched;
+                        }
                     }
+                } catch (ConnectionException $exception) {
+                    report($exception);
                 }
             }
         }
@@ -49,7 +54,7 @@ class PenjualApiFrontendController extends Controller
         return view('homePenjual', compact('penjual'));
     }
 
-    public function profil(Request $request)
+    public function profil(Request $request): View|RedirectResponse
     {
         $response = $this->getProtectedApi($request, '/penjual-saya');
         if ($response instanceof RedirectResponse) {
@@ -58,16 +63,20 @@ class PenjualApiFrontendController extends Controller
 
         $penjual = $response->successful() ? $this->asObject($response->json('data')) : null;
 
-        $apiUrl = rtrim(env('API_BACKEND_URL', 'http://127.0.0.1:8000/api'), '/');
-        $kategoriRes = Http::acceptJson()->get($apiUrl.'/kategori');
-        $kategoris = $kategoriRes->successful()
-            ? collect($kategoriRes->json('data', []))->map(fn ($item) => (object) $item)
-            : collect();
+        try {
+            $kategoriRes = $this->backendClient()->get($this->apiUrl('/kategori'));
+            $kategoris = $kategoriRes->successful()
+                ? collect($kategoriRes->json('data', []))->map(fn ($item) => (object) $item)
+                : collect();
+        } catch (ConnectionException $exception) {
+            report($exception);
+            $kategoris = collect();
+        }
 
         return view('editPenjual', compact('penjual', 'kategoris'));
     }
 
-    public function storeProfil(Request $request)
+    public function storeProfil(Request $request): RedirectResponse
     {
         $validated = $request->validate([
             'Id_Kategori' => 'nullable',
@@ -77,12 +86,9 @@ class PenjualApiFrontendController extends Controller
             'Deskripsi' => 'nullable|string',
         ]);
 
-        $apiUrl = rtrim(env('API_BACKEND_URL', 'http://127.0.0.1:8000/api'), '/');
-
         try {
-            $response = Http::withToken($request->session()->get('api_token'))
-                ->acceptJson()
-                ->post($apiUrl.'/simpan-penjual', $validated);
+            $response = $this->backendClient($request->session()->get('api_token'))
+                ->post($this->apiUrl('/simpan-penjual'), $validated);
         } catch (ConnectionException $exception) {
             report($exception);
 
@@ -110,15 +116,16 @@ class PenjualApiFrontendController extends Controller
             ->with('success', 'Profil toko berhasil disimpan.');
     }
 
-    public function reviews(Request $request)
+    public function reviews(Request $request): View|RedirectResponse
     {
         $response = $this->getProtectedApi($request, '/penjual/ulasan');
         if ($response instanceof RedirectResponse) {
             return $response;
         }
 
-        if ($response->successful() && !empty($response->json('data'))) {
+        if ($response->successful() && ! empty($response->json('data'))) {
             $ulasanList = $this->transformReviews($response->json('data', []));
+
             return view('ViewUlasan', compact('ulasanList'));
         }
 
@@ -130,20 +137,27 @@ class PenjualApiFrontendController extends Controller
         if ($penjualRes->successful()) {
             $penjual = $this->asObject($penjualRes->json('data'));
             $ulasanList = $this->transformReviews($penjual->ulasan ?? []);
+
             return view('ViewUlasan', compact('ulasanList'));
         }
 
         return view('ViewUlasan', ['ulasanList' => collect()]);
     }
 
-    public function exportReviews(Request $request)
+    public function exportReviews(Request $request): HttpResponse|RedirectResponse
     {
         $response = $this->getProtectedApi($request, '/penjual/ulasan/export');
         if ($response instanceof RedirectResponse) {
             return $response;
         }
 
-        $response->throw();
+        if ($response->failed()) {
+            return redirect()
+                ->route('penjual.ulasan')
+                ->withErrors([
+                    'api' => $response->json('message', 'Gagal mengekspor laporan ulasan. Coba lagi nanti.'),
+                ]);
+        }
 
         return response($response->body(), $response->status(), [
             'Content-Type' => $response->header('Content-Type', 'application/octet-stream'),
@@ -154,22 +168,18 @@ class PenjualApiFrontendController extends Controller
         ]);
     }
 
-    public function storeRespon(Request $request)
+    public function storeRespon(Request $request): RedirectResponse
     {
         $validated = $request->validate([
             'Id_Ulasan' => 'required|integer',
             'Respon' => 'required|string|max:255',
         ]);
 
-        $apiUrl = rtrim(env('API_BACKEND_URL', 'http://127.0.0.1:8000/api'), '/');
-        $token = $request->session()->get('api_token');
-
         try {
-            $response = Http::withToken($token)
-                ->acceptJson()
-                ->post($apiUrl.'/respon', [
+            $response = $this->backendClient($request->session()->get('api_token'))
+                ->post($this->apiUrl('/respon'), [
                     'Id_Respon' => (int) $validated['Id_Ulasan'],
-                    'Respon'    => $validated['Respon'],
+                    'Respon' => $validated['Respon'],
                 ]);
         } catch (ConnectionException $exception) {
             report($exception);
@@ -198,12 +208,9 @@ class PenjualApiFrontendController extends Controller
 
     private function getProtectedApi(Request $request, string $path): Response|RedirectResponse
     {
-        $apiUrl = rtrim(env('API_BACKEND_URL', 'http://127.0.0.1:8000/api'), '/');
-
         try {
-            $response = Http::withToken($request->session()->get('api_token'))
-                ->acceptJson()
-                ->get($apiUrl.$path);
+            $response = $this->backendClient($request->session()->get('api_token'))
+                ->get($this->apiUrl($path));
         } catch (ConnectionException $exception) {
             report($exception);
 

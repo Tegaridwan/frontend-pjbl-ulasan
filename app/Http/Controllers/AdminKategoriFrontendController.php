@@ -2,19 +2,41 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Http;
+use Illuminate\Support\MessageBag;
+use Illuminate\Support\ViewErrorBag;
+use InvalidArgumentException;
 
 class AdminKategoriFrontendController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request): View|RedirectResponse
     {
-        $response = $this->sendApiRequest($request, 'GET', '/kategori');
-        if ($response instanceof RedirectResponse) {
-            return $response;
+        try {
+            $response = $this->backendClient((string) $request->session()->get('api_token'))
+                ->get($this->apiUrl('/kategori'));
+        } catch (ConnectionException $exception) {
+            report($exception);
+
+            $errors = (new ViewErrorBag)->put(
+                'default',
+                new MessageBag(['api' => 'Tidak dapat terhubung ke server backend. Coba lagi nanti.'])
+            );
+
+            return view('admin.kategori', [
+                'kategoriList' => collect(),
+                'errors' => $errors,
+            ]);
+        }
+
+        if ($response->unauthorized()) {
+            $request->session()->forget(['api_token', 'api_user']);
+
+            return redirect()->route('login')
+                ->withErrors(['email' => 'Sesi login berakhir. Silakan login kembali.']);
         }
 
         $response->throw();
@@ -43,7 +65,7 @@ class AdminKategoriFrontendController extends Controller
             ->with('success', $response->json('message', 'Kategori berhasil ditambahkan.'));
     }
 
-    public function edit(Request $request, int $id)
+    public function edit(Request $request, int $id): View|RedirectResponse
     {
         $response = $this->sendApiRequest($request, 'GET', '/kategori');
         if ($response instanceof RedirectResponse) {
@@ -94,23 +116,25 @@ class AdminKategoriFrontendController extends Controller
             ->with('success', $response->json('message', 'Kategori berhasil dihapus.'));
     }
 
+    /**
+     * @param  array<string, mixed>  $data
+     */
     private function sendApiRequest(
         Request $request,
         string $method,
         string $path,
         array $data = [],
     ): Response|RedirectResponse {
-        $apiUrl = rtrim(env('API_BACKEND_URL', 'http://127.0.0.1:8000/api'), '/');
-        $client = Http::withToken((string) $request->session()->get('api_token'))
-            ->acceptJson();
+        $client = $this->backendClient((string) $request->session()->get('api_token'));
+        $url = $this->apiUrl($path);
 
         try {
             $response = match ($method) {
-                'GET' => $client->get($apiUrl.$path),
-                'POST' => $client->post($apiUrl.$path, $data),
-                'PUT' => $client->put($apiUrl.$path, $data),
-                'DELETE' => $client->delete($apiUrl.$path),
-                default => throw new \InvalidArgumentException('Unsupported API request method.'),
+                'GET' => $client->get($url),
+                'POST' => $client->post($url, $data),
+                'PUT' => $client->put($url, $data),
+                'DELETE' => $client->delete($url),
+                default => throw new InvalidArgumentException('Unsupported API request method.'),
             };
         } catch (ConnectionException $exception) {
             report($exception);
@@ -149,5 +173,7 @@ class AdminKategoriFrontendController extends Controller
         }
 
         $response->throw();
+
+        return back()->withInput()->withErrors(['api' => $fallbackMessage]);
     }
 }

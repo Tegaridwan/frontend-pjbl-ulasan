@@ -2,18 +2,15 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Support\Facades\Http;
+use Illuminate\Contracts\View\View;
 
 class HomeController extends Controller
 {
-    public function index()
+    public function index(): View
     {
-        $url = rtrim(config('services.backend.url'), '/');
+        $response = $this->backendClient()
+            ->get($this->apiUrl('/penjual'));
 
-        $response = Http::acceptJson()
-            ->get($url . '/api/penjual');
-
-        // Tampilkan error jika backend gagal merespons.
         $response->throw();
 
         $penjualList = $response->object()->data;
@@ -21,12 +18,10 @@ class HomeController extends Controller
         return view('dashboard', compact('penjualList'));
     }
 
-    public function show(string $id)
+    public function show(string $id): View
     {
-        $url = rtrim(config('services.backend.url'), '/');
-
-        $response = Http::acceptJson()
-            ->get($url . '/api/penjual/' . $id);
+        $response = $this->backendClient()
+            ->get($this->apiUrl('/penjual/'.$id));
 
         if ($response->notFound()) {
             abort(404);

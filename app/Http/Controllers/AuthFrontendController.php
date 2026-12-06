@@ -6,7 +6,6 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Http;
 use UnexpectedValueException;
 
 class AuthFrontendController extends Controller
@@ -30,10 +29,8 @@ class AuthFrontendController extends Controller
             'password_confirmation' => ['required', 'string'],
         ]);
 
-        $apiUrl = rtrim(env('API_BACKEND_URL', 'http://127.0.0.1:8000/api'), '/');
-
         try {
-            $response = Http::acceptJson()->post($apiUrl.'/register', $validated);
+            $response = $this->backendClient()->post($this->apiUrl('/register'), $validated);
         } catch (ConnectionException $exception) {
             report($exception);
 
@@ -68,10 +65,8 @@ class AuthFrontendController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        $apiUrl = rtrim(env('API_BACKEND_URL', 'http://127.0.0.1:8000/api'), '/');
-
         try {
-            $response = Http::acceptJson()->post($apiUrl.'/login', $credentials);
+            $response = $this->backendClient()->post($this->apiUrl('/login'), $credentials);
         } catch (ConnectionException $exception) {
             report($exception);
 
@@ -107,7 +102,11 @@ class AuthFrontendController extends Controller
             'api_user' => $user,
         ]);
 
-        $redirectRoute = data_get($response->json('user'), 'role') === 'admin'
+        $role = data_get($user, 'role')
+            ?? data_get($user, 'Role')
+            ?? $response->json('role');
+
+        $redirectRoute = is_string($role) && strtolower($role) === 'admin'
             ? 'kategori.index'
             : 'homePenjual';
 
@@ -118,13 +117,11 @@ class AuthFrontendController extends Controller
 
     public function logout(Request $request): RedirectResponse
     {
-        $apiUrl = rtrim(env('API_BACKEND_URL', 'http://127.0.0.1:8000/api'), '/');
         $logoutError = null;
 
         try {
-            $response = Http::withToken($request->session()->get('api_token'))
-                ->acceptJson()
-                ->post($apiUrl.'/logout');
+            $response = $this->backendClient($request->session()->get('api_token'))
+                ->post($this->apiUrl('/logout'));
 
             if (! $response->successful() && ! $response->unauthorized()) {
                 $response->throw();

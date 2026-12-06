@@ -8,12 +8,6 @@ use Illuminate\Support\Facades\Http;
 
 class PembeliFrontendController extends Controller
 {
-    private function apiUrl(string $path): string
-    {
-        $baseUrl = rtrim(env('API_BACKEND_URL', 'http://127.0.0.1:8000/api'), '/');
-        return $baseUrl . $path;
-    }
-
     // 1. Halaman Beranda (dashboard.blade.php)
     public function index()
     {
@@ -28,12 +22,13 @@ class PembeliFrontendController extends Controller
             ? collect($penjualRes->json('data', []))->map(function ($item) use ($kategoris) {
                 $p = json_decode(json_encode($item));
                 $p->ulasan = collect($p->ulasan ?? [])->map(function ($u) {
-                    $u->created_at = !empty($u->created_at) ? Carbon::parse($u->created_at) : null;
+                    $u->created_at = ! empty($u->created_at) ? Carbon::parse($u->created_at) : null;
+
                     return $u;
                 });
 
                 // Pastikan objek kategori selalu tersedia meskipun API belum menyertakannya
-                if (empty(data_get($p, 'kategori.Nama_Kategori')) && !empty($p->Id_Kategori)) {
+                if (empty(data_get($p, 'kategori.Nama_Kategori')) && ! empty($p->Id_Kategori)) {
                     $matched = $kategoris->first(fn ($k) => (string) ($k->Id_Kategori ?? $k->id ?? '') === (string) $p->Id_Kategori);
                     if ($matched) {
                         $p->kategori = $matched;
@@ -50,9 +45,9 @@ class PembeliFrontendController extends Controller
     // 2. Halaman Detail Penjual (detail.blade.php)
     public function show($id)
     {
-        $response = Http::acceptJson()->get($this->apiUrl('/penjual/' . $id));
+        $response = Http::acceptJson()->get($this->apiUrl('/penjual/'.$id));
 
-        if ($response->failed() || !$response->json('data')) {
+        if ($response->failed() || ! $response->json('data')) {
             abort(404, 'Penjual tidak ditemukan');
         }
 
@@ -60,11 +55,12 @@ class PembeliFrontendController extends Controller
         $penjual = json_decode(json_encode($response->json('data')));
 
         // Pastikan kategori ikut terisi jika API belum menyertakannya
-        if (empty(data_get($penjual, 'kategori.Nama_Kategori')) && !empty($penjual->Id_Kategori)) {
+        if (empty(data_get($penjual, 'kategori.Nama_Kategori')) && ! empty($penjual->Id_Kategori)) {
             $kategoriRes = Http::acceptJson()->get($this->apiUrl('/kategori'));
             if ($kategoriRes->successful()) {
                 $matched = collect($kategoriRes->json('data', []))->first(function ($k) use ($penjual) {
                     $idKat = $k['Id_Kategori'] ?? $k['id'] ?? null;
+
                     return (string) $idKat === (string) $penjual->Id_Kategori;
                 });
                 if ($matched) {
@@ -75,7 +71,8 @@ class PembeliFrontendController extends Controller
 
         // Ubah array ulasan menjadi Collection & parse created_at menjadi Carbon agar diffForHumans() jalan
         $penjual->ulasan = collect($penjual->ulasan ?? [])->map(function ($u) {
-            $u->created_at = !empty($u->created_at) ? Carbon::parse($u->created_at) : null;
+            $u->created_at = ! empty($u->created_at) ? Carbon::parse($u->created_at) : null;
+
             return $u;
         });
 
@@ -86,17 +83,17 @@ class PembeliFrontendController extends Controller
     public function storeUlasan(Request $request)
     {
         $request->validate([
-            'Id_Penjual'   => 'required|integer',
+            'Id_Penjual' => 'required|integer',
             'Nama_Pembeli' => 'required|string|max:100',
-            'Rating'       => 'required|integer|min:1|max:5',
-            'Ulasan'       => 'required|string|max:250',
+            'Rating' => 'required|integer|min:1|max:5',
+            'Ulasan' => 'required|string|max:250',
         ]);
 
         $response = Http::acceptJson()->post($this->apiUrl('/ulasan'), [
-            'Id_Penjual'   => (int) $request->Id_Penjual,
+            'Id_Penjual' => (int) $request->Id_Penjual,
             'Nama_Pembeli' => $request->Nama_Pembeli,
-            'Rating'       => (int) $request->Rating,
-            'Ulasan'       => $request->Ulasan,
+            'Rating' => (int) $request->Rating,
+            'Ulasan' => $request->Ulasan,
         ]);
 
         if ($response->successful()) {

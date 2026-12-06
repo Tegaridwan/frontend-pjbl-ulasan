@@ -1,10 +1,9 @@
 <?php
 
+use App\Http\Controllers\AdminKategoriFrontendController;
 use App\Http\Controllers\AuthFrontendController;
-use App\Http\Controllers\KategoriFrontendController;
 use App\Http\Controllers\PembeliFrontendController;
 use App\Http\Controllers\PenjualApiFrontendController;
-use App\Http\Controllers\AdminKategoriFrontendController;
 use App\Http\Middleware\EnsureApiToken;
 use Illuminate\Support\Facades\Route;
 
@@ -24,7 +23,7 @@ Route::post('/login', [AuthFrontendController::class, 'login'])->name('login.sub
 Route::get('/register', [AuthFrontendController::class, 'showRegisterForm'])->name('register');
 Route::post('/register', [AuthFrontendController::class, 'register'])->name('register.submit');
 
-Route::middleware(EnsureApiToken::class . ':admin')
+Route::middleware(EnsureApiToken::class.':admin')
     ->prefix('admin')
     ->group(function () {
         Route::get('/kategori', [AdminKategoriFrontendController::class, 'index'])

@@ -36,7 +36,8 @@ return [
     ],
 
     'backend' => [
-        'url' => env('BACKEND_API_URL', 'http://127.0.0.1:8000'),
+        'url' => env('BACKEND_API_URL', 'https://be-ulasan-pjbl.onrender.com'),
+        'api_url' => env('API_BACKEND_URL', 'https://be-ulasan-pjbl.onrender.com/api'),
     ],
 
 ];
