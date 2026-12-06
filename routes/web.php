@@ -47,6 +47,8 @@ Route::middleware(EnsureApiToken::class)->group(function () {
         ->name('penjual.edit');
     Route::get('/penjual/ulasan', [PenjualApiFrontendController::class, 'reviews'])
         ->name('penjual.ulasan');
+    Route::get('/penjual/ulasan/export', [PenjualApiFrontendController::class, 'exportReviews'])
+        ->name('penjual.ulasan.export');
     Route::post('/penjual/profil', [PenjualApiFrontendController::class, 'storeProfil'])
         ->name('penjual.store');
     Route::post('/logout', [AuthFrontendController::class, 'logout'])

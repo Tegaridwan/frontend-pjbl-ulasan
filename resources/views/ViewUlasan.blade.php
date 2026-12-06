@@ -3,7 +3,13 @@
 
 @section('isi')
 <h1 class="text-3xl font-bold mb-1.5">Ulasan Pelanggan</h1>
-<p class="text-sm text-[#6b7385] mb-7">Semua ulasan yang masuk ke toko.</p>
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-7">
+    <p class="text-sm text-[#6b7385]">Semua ulasan yang masuk ke toko.</p>
+    <a href="{{ route('penjual.ulasan.export') }}"
+       class="inline-flex items-center justify-center px-4 py-2.5 rounded-lg bg-[#2878eb] text-white text-sm font-bold hover:bg-blue-600">
+        Export Excel
+    </a>
+</div>
 
 @if(session('success'))
     <div class="mb-4 p-4 bg-green-50 border border-green-200 text-green-700 rounded-xl text-sm">
