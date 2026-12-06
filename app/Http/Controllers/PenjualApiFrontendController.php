@@ -136,6 +136,24 @@ class PenjualApiFrontendController extends Controller
         return view('ViewUlasan', ['ulasanList' => collect()]);
     }
 
+    public function exportReviews(Request $request)
+    {
+        $response = $this->getProtectedApi($request, '/penjual/ulasan/export');
+        if ($response instanceof RedirectResponse) {
+            return $response;
+        }
+
+        $response->throw();
+
+        return response($response->body(), $response->status(), [
+            'Content-Type' => $response->header('Content-Type', 'application/octet-stream'),
+            'Content-Disposition' => $response->header(
+                'Content-Disposition',
+                'attachment; filename="laporan-ulasan.xlsx"'
+            ),
+        ]);
+    }
+
     public function storeRespon(Request $request)
     {
         $validated = $request->validate([

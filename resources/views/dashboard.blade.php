@@ -11,10 +11,10 @@
 <section class="bg-[linear-gradient(180deg,#82b4ff,#cfc4ff)] rounded-[40px] mx-4 md:mx-10 my-6 px-6 md:px-11 py-12">
     <h1 class="font-['Anton',sans-serif] font-normal text-4xl md:text-[44px] leading-tight">Temukan Penjual<br>Terbaik dari Ulasan Pembeli</h1>
     <p class="text-[#6b7385] mt-2.5 mb-4">Bantu pembeli lain dengan memberikan ulasan jujur.</p>
-    <form onsubmit="return false" class="flex max-w-[470px]">
-        <input type="text" id="cari" placeholder="Cari nama penjual atau alamat..."
+    <form id="formCari" class="flex max-w-[470px]">
+        <input type="search" id="cari" placeholder="Cari nama penjual atau alamat..."
                class="flex-1 min-w-0 px-4 py-3.5 border border-[#dde1ea] rounded-l-[10px] outline-none bg-white text-sm">
-        <button type="submit" class="w-12 bg-[#2878eb] text-white rounded-r-[10px]">⌕</button>
+        <button type="submit" aria-label="Cari penjual" class="w-12 bg-[#2878eb] text-white rounded-r-[10px]">⌕</button>
     </form>
 </section>
 
@@ -88,6 +88,10 @@
         document.getElementById('tidakAda').classList.toggle('hidden', ada || (q === '' && kat === ''));
     }
 
+    document.getElementById('formCari').addEventListener('submit', function (event) {
+        event.preventDefault();
+        terapkanFilter();
+    });
     document.getElementById('cari').addEventListener('input', terapkanFilter);
     document.getElementById('filterKategori').addEventListener('change', terapkanFilter);
 </script>
